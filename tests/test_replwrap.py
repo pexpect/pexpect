@@ -120,6 +120,28 @@ class REPLWrapTestCase(unittest.TestCase):
         res = p.run_command('for a in range(3): print(a)\n')
         assert res.strip().splitlines() == ['0', '1', '2']
 
+    def test_python_preserves_environment(self):
+        if platform.python_implementation() == 'PyPy':
+            raise unittest.SkipTest(skip_pypy)
+
+        previous = os.environ.get('PYTHON_BASIC_REPL')
+        os.environ['PYTHON_BASIC_REPL'] = '1'
+        try:
+            py = replwrap.REPLWrapper(sys.executable, u">>> ", prompt_change=None,
+                                      continuation_prompt=u"... ")
+        finally:
+            if previous is None:
+                del os.environ['PYTHON_BASIC_REPL']
+            else:
+                os.environ['PYTHON_BASIC_REPL'] = previous
+        self.addCleanup(py.child.close)
+
+        py.run_command('import os')
+        result = py.run_command("print(os.getenv('PYTHON_BASIC_REPL'))")
+        self.assertIn('1', result.splitlines())
+        result = py.run_command("print(os.getenv('NO_COLOR'))")
+        self.assertIn('1', result.splitlines())
+
     def test_no_change_prompt(self):
         if platform.python_implementation() == 'PyPy':
             raise unittest.SkipTest(skip_pypy)

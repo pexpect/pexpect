@@ -338,7 +338,7 @@ def random_sid ():
 
 def parse_host_connect_string (hcs):
     """This parses a host connection string in the form
-    username:password@hostname:port. All fields are options expcet hostname. A
+    username:password@hostname:port. All fields are options expect hostname. A
     dictionary is returned with all four keys. Keys that were not included are
     set to empty strings ''. Note that if your password has the '@' character
     then you must backslash escape it.

@@ -15,7 +15,7 @@ implement this bit, and acts as if it is always set." Although these
 tests ensure it is enabled, this is a non-op for Linux.
 
 FreeBSD supports neither, and instead uses a fraction (1/5) of the tty
-speed which is always 9600.  Therefor, the maximum limited input line
+speed which is always 9600.  Therefore, the maximum limited input line
 length is 9600 / 5 = 1920.
 
 These tests only ensure the correctness of the behavior described by

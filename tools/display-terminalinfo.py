@@ -121,7 +121,7 @@ def display_bitmask(kind, bitmap, value):
 
 
 def display_ctl_chars(index, cc):
-    """ Display all control character indicies, names, and values. """
+    """ Display all control character indices, names, and values. """
     title = 'Special Character'
     col1_width = len(title)
     col2_width = max(map(len, index.values()))

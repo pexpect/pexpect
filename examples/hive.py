@@ -154,7 +154,7 @@ CMD_HELP='''Hive commands are preceded by a colon : (just think of vi).
 :refresh
 
     refresh the display. This shows the last few lines of output from all hosts.
-    This is similar to resync, but does not expect the promt. This is useful
+    This is similar to resync, but does not expect the prompt. This is useful
     for seeing what hosts are doing during long running commands.
 
 :resync
@@ -170,7 +170,7 @@ CMD_HELP='''Hive commands are preceded by a colon : (just think of vi).
 
 :send my text
 
-    This will send the 'my text' wihtout a line feed to the targeted hosts.
+    This will send the 'my text' without a line feed to the targeted hosts.
     This output of the hosts is not automatically synchronized.
 
 :control X

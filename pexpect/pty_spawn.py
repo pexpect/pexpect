@@ -1,4 +1,5 @@
 import os
+import stat
 import sys
 import time
 import pty
@@ -299,6 +300,14 @@ class spawn(SpawnBase):
             # Encode command line using the specified encoding
             self.args = [a if isinstance(a, bytes) else a.encode(self.encoding)
                          for a in self.args]
+
+        if self.cwd is not None:
+            cwd = os.fspath(self.cwd) if hasattr(os, 'fspath') else self.cwd
+            st = os.stat(cwd)
+            if not stat.S_ISDIR(st.st_mode):
+                raise OSError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), self.cwd)
+            if not os.access(cwd, os.X_OK):
+                raise OSError(errno.EACCES, os.strerror(errno.EACCES), self.cwd)
 
         self.ptyproc = self._spawnpty(self.args, env=self.env,
                                      cwd=self.cwd, **kwargs)

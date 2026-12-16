@@ -18,6 +18,7 @@ PEXPECT LICENSE
     OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 '''
+import errno
 import unittest
 import sys
 import re
@@ -282,6 +283,42 @@ class TestCaseMisc(PexpectTestCase.PexpectTestCase):
         pwd_tmp = pexpect.run('pwd', cwd=tmp_dir).rstrip()
         assert default != pwd_tmp
         assert tmp_dir == _u(pwd_tmp)
+
+    def test_cwd_nonexistent(self):
+        " spawn() with a nonexistent cwd raises FileNotFoundError before forking "
+        tmp_dir = tempfile.mkdtemp()
+        missing = os.path.join(tmp_dir, 'does_not_exist')
+        try:
+            with self.assertRaises(OSError) as ctx:
+                pexpect.spawn('pwd', cwd=missing, timeout=1)
+            assert ctx.exception.errno == errno.ENOENT
+        finally:
+            os.rmdir(tmp_dir)
+
+    def test_cwd_not_a_directory(self):
+        " spawn() with a file as cwd raises NotADirectoryError before forking "
+        fd, file_path = tempfile.mkstemp()
+        os.close(fd)
+        try:
+            with self.assertRaises(OSError) as ctx:
+                pexpect.spawn('pwd', cwd=file_path, timeout=1)
+            assert ctx.exception.errno == errno.ENOTDIR
+        finally:
+            os.unlink(file_path)
+
+    def test_cwd_no_search_permission(self):
+        " spawn() with an unsearchable cwd raises PermissionError before forking "
+        if hasattr(os, 'geteuid') and os.geteuid() == 0:
+            self.skipTest('root ignores directory search permissions')
+        tmp_dir = tempfile.mkdtemp()
+        try:
+            os.chmod(tmp_dir, 0)
+            with self.assertRaises(OSError) as ctx:
+                pexpect.spawn('pwd', cwd=tmp_dir, timeout=1)
+            assert ctx.exception.errno == errno.EACCES
+        finally:
+            os.chmod(tmp_dir, 0o700)
+            os.rmdir(tmp_dir)
 
     def _test_searcher_as(self, searcher, plus=None):
         # given,

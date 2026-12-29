@@ -283,6 +283,16 @@ class TestCaseMisc(PexpectTestCase.PexpectTestCase):
         assert default != pwd_tmp
         assert tmp_dir == _u(pwd_tmp)
 
+    def test_spawn_missing_cwd(self):
+        # Regression test for #757: a missing cwd must raise in the
+        # parent instead of leaving a dead child (or hanging).
+        missing = os.path.join(tempfile.gettempdir(), "pexpect-no-such-dir-757")
+        with self.assertRaises(FileNotFoundError):
+            pexpect.spawn("ls", cwd=missing, timeout=1)
+        with tempfile.NamedTemporaryFile() as f:
+            with self.assertRaises(NotADirectoryError):
+                pexpect.spawn("ls", cwd=f.name, timeout=1)
+
     def _test_searcher_as(self, searcher, plus=None):
         # given,
         given_words = ['alpha', 'beta', 'gamma', 'delta', ]

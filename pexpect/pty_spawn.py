@@ -271,6 +271,18 @@ class spawn(SpawnBase):
             self.args.insert(0, command)
             self.command = command
 
+        if self.cwd is not None:
+            # Validate in the parent: chdir happens in the child after
+            # fork, so a bad cwd would otherwise only surface as a
+            # dead child (or a hang) instead of an exception here,
+            # unlike subprocess/PopenSpawn.
+            if not os.path.exists(self.cwd):
+                raise FileNotFoundError(
+                    errno.ENOENT, os.strerror(errno.ENOENT), self.cwd)
+            if not os.path.isdir(self.cwd):
+                raise NotADirectoryError(
+                    errno.ENOTDIR, os.strerror(errno.ENOTDIR), self.cwd)
+
         command_with_path = which(self.command, env=self.env)
         if command_with_path is None:
             raise ExceptionPexpect('The command was not found or was not ' +

@@ -574,6 +574,37 @@ class ExpectTestCase (PexpectTestCase.PexpectTestCase):
         e = p.expect([b'bar', b'bop'], searchwindowsize=6)
         self.assertEqual(e, 1)
 
+    def test_before_zero_length_match_at_end(self):
+        '''Zero-length matches at the end of the search window must preserve before.'''
+        p = pexpect.spawn(
+            self.PYTHONBIN,
+            ['-c', 'import sys; sys.stdout.write("hello world"); sys.stdout.flush()'],
+            encoding='utf-8',
+        )
+        p.expect(r'(?<=world)')
+        self.assertEqual(p.before, 'hello world')
+        self.assertEqual(p.after, '')
+        p.close()
+
+        p_win = pexpect.spawn(
+            self.PYTHONBIN,
+            ['-c', 'import sys; sys.stdout.write("prefix: hello world"); sys.stdout.flush()'],
+            encoding='utf-8',
+        )
+        p_win.expect(r'(?<=world)', searchwindowsize=11)
+        self.assertEqual(p_win.before, 'prefix: hello world')
+        self.assertEqual(p_win.after, '')
+        p_win.close()
+
+        p_bytes = pexpect.spawn(
+            self.PYTHONBIN,
+            ['-c', 'import sys; sys.stdout.write("hello world"); sys.stdout.flush()'],
+        )
+        p_bytes.expect(rb'(?<=world)')
+        self.assertEqual(p_bytes.before, b'hello world')
+        self.assertEqual(p_bytes.after, b'')
+        p_bytes.close()
+
     def _ordering(self, p):
         p.timeout = 20
         p.expect(b'>>> ')

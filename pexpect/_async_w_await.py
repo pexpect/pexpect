@@ -5,6 +5,7 @@ Python 3.5 onwards.
 """
 import asyncio
 import errno
+import os
 import signal
 from sys import version_info as py_version_info
 
@@ -24,12 +25,26 @@ async def expect_async(expecter, timeout=None):
     idx = expecter.existing_data()
     if idx is not None:
         return idx
+    if expecter.spawn.flag_eof:
+        # EOF was already reached (and asyncio has closed the transport),
+        # so no more data can arrive. Report EOF right away, like the
+        # blocking expect() does, instead of waiting for a timeout.
+        return expecter.eof()
     if not expecter.spawn.async_pw_transport:
         pattern_waiter = PatternWaiter()
         pattern_waiter.set_expecter(expecter)
-        transport, pattern_waiter = await _loop_getter().connect_read_pipe(
-            lambda: pattern_waiter, expecter.spawn
-        )
+        # asyncio closes the pipe when it reaches EOF. Give it a duplicate
+        # of the child's fd so that this does not close the spawn object
+        # itself: after EOF, a blocking expect() leaves the spawn open
+        # (closed == False), and the async version should do the same.
+        pipe = os.fdopen(os.dup(expecter.spawn.fileno()), "rb", buffering=0)
+        try:
+            transport, pattern_waiter = await _loop_getter().connect_read_pipe(
+                lambda: pattern_waiter, pipe
+            )
+        except Exception:
+            pipe.close()
+            raise
         expecter.spawn.async_pw_transport = pattern_waiter, transport
     else:
         pattern_waiter, transport = expecter.spawn.async_pw_transport

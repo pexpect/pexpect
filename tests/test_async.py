@@ -40,6 +40,16 @@ class AsyncTests(PexpectTestCase.AsyncPexpectTestCase):
         with self.assertRaises(pexpect.EOF):
             await p.expect("Blah", async_=True)
 
+    async def test_eof_twice(self):
+        # A second async expect() after EOF should report EOF again,
+        # like the blocking expect() does, instead of timing out.
+        p = pexpect.spawn("echo hi")
+        assert await p.expect(pexpect.EOF, async_=True) == 0
+        assert not p.closed
+        assert await p.expect(pexpect.EOF, timeout=5, async_=True) == 0
+        with self.assertRaises(pexpect.EOF):
+            await p.expect("Blah", timeout=5, async_=True)
+
     async def test_expect_exact(self):
         p = pexpect.spawn("%s list100.py" % self.PYTHONBIN)
         assert await p.expect_exact(b"5", async_=True) == 0
